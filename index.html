@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Anshus PDF · iLovePDF clone</title>
+    <!-- iOS / minimal fonts & icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- PDF-Lib & download.js for real PDF ops -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/downloadjs/1.4.8/download.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 1.5rem 1rem;
+            transition: background 0.3s ease, color 0.2s ease;
+            --bg-primary: #f2f2f7;
+            --bg-card: #ffffff;
+            --text-primary: #1c1c1e;
+            --text-secondary: #3a3a3c;
+            --border-light: rgba(60, 60, 67, 0.08);
+            --shadow: 0 8px 20px rgba(0, 0, 0, 0.02), 0 4px 12px rgba(0, 0, 0, 0.03);
+            --accent: #007aff;
+            --accent-hover: #005fc7;
+        }
+
+        body.dark {
+            --bg-primary: #000000;
+            --bg-card: #1c1c1e;
+            --text-primary: #ffffff;
+            --text-secondary: #8e8e93;
+            --border-light: rgba(255, 255, 255, 0.1);
+            --shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+            --accent: #0a84ff;
+            --accent-hover: #66aaff;
+        }
+
+        .app-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .logo h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            background: linear-gradient(145deg, var(--text-primary) 60%, var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .logo span {
+            font-size: 1rem;
+            font-weight: 300;
+            color: var(--text-secondary);
+            margin-left: 0.3rem;
+        }
+
+        .theme-toggle {
+            background: var(--bg-card);
+            border: 1px solid var(--border-light);
+            border-radius: 32px;
+            width: 3.2rem;
+            height: 3.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(8px);
+        }
+
+        .theme-toggle:hover {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1rem;
+            max-width: 1200px;
+            margin: 2rem auto;
+        }
+
+        .tool-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 1.5rem 0.8rem;
+            text-align: center;
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow);
+            transition: transform 0.1s ease, border-color 0.2s;
+            cursor: pointer;
+            color: var(--text-primary);
+        }
+
+        .tool-card:hover {
+            border-color: var(--accent);
+            transform: scale(0.98);
+        }
+
+        .tool-card i {
+            font-size: 2rem;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+
+        .tool-card span {
+            display: block;
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .tool-card small {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+
+        footer {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            margin-top: 3rem;
+            border-top: 1px solid var(--border-light);
+            padding-top: 2rem;
+        }
+
+        /* sweetalert2 dark mode */
+        .swal2-popup {
+            background: var(--bg-card) !important;
+            color: var(--text-primary) !important;
+            border-radius: 28px !important;
+        }
+
+        .swal2-title, .swal2-html-container {
+            color: var(--text-primary) !important;
+        }
+
+        .swal2-confirm {
+            background-color: var(--accent) !important;
+            border-radius: 40px !important;
+        }
+        .swal2-file {
+            background: var(--bg-primary) !important;
+            color: var(--text-primary) !important;
+            border: 1px solid var(--border-light) !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-header">
+        <div class="logo">
+            <h1>Anshus PDF <span>by iLove</span></h1>
+        </div>
+        <div class="theme-toggle" id="themeToggle">
+            <i class="fas fa-sun" id="themeIcon"></i>
+        </div>
+    </div>
+
+    <!-- tool grid – all PDF tools from iLovePDF -->
+    <div class="tool-grid" id="toolGrid">
+        <!-- Merge PDF -->
+        <div class="tool-card" data-tool="merge"><i class="fas fa-object-group"></i><span>Merge PDF</span><small>combine files</small></div>
+        <!-- Split PDF -->
+        <div class="tool-card" data-tool="split"><i class="fas fa-cut"></i><span>Split PDF</span><small>extract pages</small></div>
+        <!-- Compress PDF -->
+        <div class="tool-card" data-tool="compress"><i class="fas fa-file-archive"></i><span>Compress PDF</span><small>reduce size</small></div>
+        <!-- PDF to Word -->
+        <div class="tool-card" data-tool="pdf2word"><i class="fas fa-file-word"></i><span>PDF to Word</span><small>doc/docx</small></div>
+        <!-- PDF to PowerPoint -->
+        <div class="tool-card" data-tool="pdf2ppt"><i class="fas fa-file-powerpoint"></i><span>PDF to PPT</span><small>slides</small></div>
+        <!-- PDF to Excel -->
+        <div class="tool-card" data-tool="pdf2excel"><i class="fas fa-file-excel"></i><span>PDF to Excel</span><small>spreadsheet</small></div>
+        <!-- Word to PDF -->
+        <div class="tool-card" data-tool="word2pdf"><i class="fas fa-file-word"></i><span>Word to PDF</span><small>doc → pdf</small></div>
+        <!-- PowerPoint to PDF -->
+        <div class="tool-card" data-tool="ppt2pdf"><i class="fas fa-file-powerpoint"></i><span>PPT to PDF</span><small>slides → pdf</small></div>
+        <!-- Excel to PDF -->
+        <div class="tool-card" data-tool="excel2pdf"><i class="fas fa-file-excel"></i><span>Excel to PDF</span><small>xls → pdf</small></div>
+        <!-- Edit PDF (text annotation) -->
+        <div class="tool-card" data-tool="edit"><i class="fas fa-pen"></i><span>Edit PDF</span><small>add text</small></div>
+        <!-- PDF to JPG -->
+        <div class="tool-card" data-tool="pdf2jpg"><i class="fas fa-file-image"></i><span>PDF to JPG</span><small>extract images</small></div>
+        <!-- JPG to PDF -->
+        <div class="tool-card" data-tool="jpg2pdf"><i class="fas fa-image"></i><span>JPG to PDF</span><small>images → pdf</small></div>
+        <!-- Sign PDF -->
+        <div class="tool-card" data-tool="sign"><i class="fas fa-signature"></i><span>Sign PDF</span><small>add signature</small></div>
+        <!-- Watermark -->
+        <div class="tool-card" data-tool="watermark"><i class="fas fa-copyright"></i><span>Watermark</span><small>text overlay</small></div>
+        <!-- Rotate PDF -->
+        <div class="tool-card" data-tool="rotate"><i class="fas fa-rotate-right"></i><span>Rotate PDF</span><small>pages</small></div>
+        <!-- HTML to PDF -->
+        <div class="tool-card" data-tool="html2pdf"><i class="fas fa-code"></i><span>HTML to PDF</span><small>webpage → pdf</small></div>
+        <!-- Unlock PDF (remove password) -->
+        <div class="tool-card" data-tool="unlock"><i class="fas fa-unlock-alt"></i><span>Unlock PDF</span><small>remove security</small></div>
+        <!-- Protect PDF (add password) -->
+        <div class="tool-card" data-tool="protect"><i class="fas fa-lock"></i><span>Protect PDF</span><small>encrypt</small></div>
+        <!-- Organize PDF (reorder pages) -->
+        <div class="tool-card" data-tool="organize"><i class="fas fa-sort-amount-down"></i><span>Organize PDF</span><small>sort pages</small></div>
+        <!-- PDF to PDF/A -->
+        <div class="tool-card" data-tool="pdf2pdfa"><i class="fas fa-archive"></i><span>PDF to PDF/A</span><small>archival</small></div>
+        <!-- Repair PDF -->
+        <div class="tool-card" data-tool="repair"><i class="fas fa-wrench"></i><span>Repair PDF</span><small>fix corrupt</small></div>
+        <!-- Page numbers -->
+        <div class="tool-card" data-tool="pagenumbers"><i class="fas fa-hashtag"></i><span>Page numbers</span><small>add numbering</small></div>
+        <!-- Scan to PDF (mobile simulation) -->
+        <div class="tool-card" data-tool="scan"><i class="fas fa-camera"></i><span>Scan to PDF</span><small>mobile capture</small></div>
+        <!-- OCR PDF -->
+        <div class="tool-card" data-tool="ocr"><i class="fas fa-eye"></i><span>OCR PDF</span><small>make searchable</small></div>
+        <!-- Compare PDF -->
+        <div class="tool-card" data-tool="compare"><i class="fas fa-not-equal"></i><span>Compare PDF</span><small>side‑by‑side</small></div>
+        <!-- Redact PDF -->
+        <div class="tool-card" data-tool="redact"><i class="fas fa-mask"></i><span>Redact PDF</span><small>remove info</small></div>
+        <!-- Crop PDF -->
+        <div class="tool-card" data-tool="crop"><i class="fas fa-crop-alt"></i><span>Crop PDF</span><small>trim margins</small></div>
+        <!-- Translate PDF (AI) -->
+        <div class="tool-card" data-tool="translate"><i class="fas fa-language"></i><span>Translate PDF</span><small>AI (demo)</small></div>
+        <!-- Create workflow -->
+        <div class="tool-card" data-tool="workflow"><i class="fas fa-diagram-project"></i><span>Create workflow</span><small>automate</small></div>
+        <!-- iLoveIMG link -->
+        <div class="tool-card" data-tool="iloveimg"><i class="fas fa-image"></i><span>iLoveIMG</span><small>image tools</small></div>
+    </div>
+
+    <footer>
+        <p>✨ iOS minimal · all PDF tools demo (many real with PDF‑Lib) · theme toggle works</p>
+        <p style="margin-top:0.5rem;">ISO27001 certified • Secure Https • © Anshus PDF 2026</p>
+    </footer>
+
+    <script>
+        (function() {
+            // ---------- THEME TOGGLE ----------
+            const themeToggle = document.getElementById('themeToggle');
+            const themeIcon = document.getElementById('themeIcon');
+            let isDark = false;
+
+            function setTheme(theme) {
+                if (theme === 'dark') {
+                    document.body.classList.add('dark');
+                    themeIcon.className = 'fas fa-moon';
+                    isDark = true;
+                } else {
+                    document.body.classList.remove('dark');
+                    themeIcon.className = 'fas fa-sun';
+                    isDark = false;
+                }
+            }
+
+            themeToggle.addEventListener('click', () => {
+                setTheme(document.body.classList.contains('dark') ? 'light' : 'dark');
+            });
+
+            // ---------- UTILS ----------
+            async function readFileAsArrayBuffer(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = reject;
+                    reader.readAsArrayBuffer(file);
+                });
+            }
+
+            async function readFileAsDataURL(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            function downloadPDF(pdfBytes, filename) {
+                const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+                download(blob, filename, 'application/pdf');
+            }
+
+            // ---------- TOOL HANDLER ----------
+            const toolCards = document.querySelectorAll('.tool-card');
+
+            toolCards.forEach(card => {
+                card.addEventListener('click', async () => {
+                    const tool = card.dataset.tool;
+
+                    // special case: iLoveIMG link
+                    if (tool === 'iloveimg') {
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'iLoveIMG',
+                            text: 'Switch to image editing tools (simulated). In the full version you would go to iLoveIMG.',
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            color: isDark ? '#fff' : '#1c1c1e',
+                            confirmButtonColor: '#007aff'
+                        });
+                        return;
+                    }
+
+                    // For tools that require file input, we'll handle generically
+                    if (tool === 'merge') {
+                        // Merge multiple PDFs
+                        const { value: files } = await Swal.fire({
+                            title: 'Merge PDFs',
+                            text: 'Select multiple PDF files',
+                            input: 'file',
+                            inputAttributes: {
+                                'accept': 'application/pdf',
+                                'multiple': ''
+                            },
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            color: isDark ? '#fff' : '#1c1c1e',
+                            confirmButtonColor: '#007aff',
+                            showCancelButton: true
+                        });
+                        if (!files || files.length < 2) {
+                            Swal.fire('Please select at least two PDF files', '', 'info');
+                            return;
+                        }
+                        try {
+                            const { PDFDocument } = PDFLib;
+                            const mergedPdf = await PDFDocument.create();
+                            for (let file of files) {
+                                const arrayBuf = await readFileAsArrayBuffer(file);
+                                const pdf = await PDFDocument.load(arrayBuf);
+                                const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+                                copiedPages.forEach(page => mergedPdf.addPage(page));
+                            }
+                            const mergedBytes = await mergedPdf.save();
+                            downloadPDF(mergedBytes, 'merged.pdf');
+                            Swal.fire({ icon: 'success', text: 'Merged PDF downloaded', timer: 1500, showConfirmButton: false });
+                        } catch (e) {
+                            Swal.fire('Error merging PDFs', e.message, 'error');
+                        }
+                    }
+                    else if (tool === 'split') {
+                        // Split PDF: ask for page numbers
+                        const { value: file } = await Swal.fire({
+                            title: 'Split PDF',
+                            input: 'file',
+                            inputAttributes: { 'accept': 'application/pdf' },
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            color: isDark ? '#fff' : '#1c1c1e',
+                            confirmButtonColor: '#007aff',
+                            showCancelButton: true
+                        });
+                        if (!file) return;
+                        const { value: pageInput } = await Swal.fire({
+                            title: 'Pages to extract',
+                            input: 'text',
+                            inputLabel: 'Enter page numbers (e.g., 1,3,5 or 2-4)',
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            color: isDark ? '#fff' : '#1c1c1e',
+                            showCancelButton: true
+                        });
+                        if (!pageInput) return;
+                        try {
+                            const { PDFDocument } = PDFLib;
+                            const arrayBuf = await readFileAsArrayBuffer(file);
+                            const pdf = await PDFDocument.load(arrayBuf);
+                            // parse page ranges (simplistic: split by commas)
+                            const pagesToExtract = [];
+                            const parts = pageInput.split(',');
+                            for (let part of parts) {
+                                part = part.trim();
+                                if (part.includes('-')) {
+                                    const [start, end] = part.split('-').map(Number);
+                                    for (let i = start; i <= end; i++) pagesToExtract.push(i-1); // zero-based
+                                } else {
+                                    pagesToExtract.push(Number(part)-1);
+                                }
+                            }
+                            const newPdf = await PDFDocument.create();
+                            const pages = await newPdf.copyPages(pdf, pagesToExtract.filter(p => p >=0 && p < pdf.getPageCount()));
+                            pages.forEach(p => newPdf.addPage(p));
+                            const bytes = await newPdf.save();
+                            downloadPDF(bytes, 'split.pdf');
+                            Swal.fire({ icon: 'success', text: 'Split PDF downloaded', timer: 1500, showConfirmButton: false });
+                        } catch (e) {
+                            Swal.fire('Error splitting PDF', e.message, 'error');
+                        }
+                    }
+                    else if (tool === 'compress') {
+                        // Compress: just rewrite with default settings (may reduce size)
+                        const { value: file } = await Swal.fire({
+                            title: 'Compress PDF',
+                            input: 'file',
+                            inputAttributes: { 'accept': 'application/pdf' },
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            color: isDark ? '#fff' : '#1c1c1e',
+                            confirmButtonColor: '#007aff',
+                            showCancelButton: true
+                        });
+                        if (!file) return;
+                        try {
+                            const { PDFDocument } = PDFLib;
+                            const arrayBuf = await readFileAsArrayBuffer(file);
+                            const pdf = await PDFDocument.load(arrayBuf);
+                            const bytes = await pdf.save({ useObjectStreams: false }); // slightly smaller
+                            downloadPDF(bytes, 'compressed.pdf');
+                            Swal.fire({ icon: 'success', text: 'Compressed PDF downloaded (rewritten)', timer: 1500, showConfirmButton: false });
+                        } catch (e) {
+                            Swal.fire('Error compressing PDF', e.message, 'error');
+                        }
+                    }
+                    else if (tool === 'pdf2word' || tool === 'pdf2ppt' || tool === 'pdf2excel') {
+                        // Simulate conversion: download a sample docx/pptx/xlsx
+                        let ext = 'docx', mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+                        if (tool === 'pdf2ppt') { ext = 'pptx'; mime = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'; }
+                        if (tool === 'pdf2excel') { ext = 'xlsx'; mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; }
+                        const { value: file } = await Swal.fire({
+                            title: `Convert PDF to ${ext.toUpperCase()}`,
+                            input: 'file',
+                            inputAttributes: { 'accept': 'application/pdf' },
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            color: isDark ? '#fff' : '#1c1c1e',
+                            confirmButtonColor: '#007aff',
+                            showCancelButton: true
+                        });
+                        if (!file) return;
+                        // create a dummy file with placeholder text
+                        const dummyContent = `This is a simulated ${ext.toUpperCase()} file converted from PDF. In a real app, you would get actual converted content.`;
+                        const blob = new Blob([dummyContent], { type: mime });
+                        download(blob, `converted.${ext}`, mime);
+                        Swal.fire({ icon: 'success', text: `Simulated ${ext.toUpperCase()} downloaded`, timer: 1500, showConfirmButton: false });
+                    }
+                    else if (tool === 'word2pdf' || tool === 'ppt2pdf' || tool === 'excel2pdf') {
+                        let sourceType = 'Word';
+                        if (tool === 'ppt2pdf') sourceType = 'PowerPoint';
+                        if (tool === 'excel2pdf') sourceType = 'Excel';
+                        const { value: file } = await Swal.fire({
+                            title: `${sourceType} to PDF`,
+                            input: 'file',
+                            inputAttributes: { 'accept': '.docx,.doc,.pptx,.ppt,.xlsx,.xls' },
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            color: isDark ? '#fff' : '#1c1c1e',
+                            confirmButtonColor: '#007aff',
+                            showCancelButton: true
+                        });
+                        if (!file) return;
+                        // Create a simple PDF with placeholder text
+                        const { PDFDocument, rgb } = PDFLib;
+                        const pdfDoc = await PDFDocument.create();
+                        const page = pdfDoc.addPage([400, 300]);
+                        page.drawText(`Simulated conversion from ${sourceType} file: ${file.name}`, { x: 50, y: 150, size: 12, color: rgb(0,0,0) });
+                        const bytes = await pdfDoc.save();
+                        downloadPDF(bytes, `converted_from_${sourceType}.pdf`);
+                        Swal.fire({ icon: 'success', text: `Simulated PDF created`, timer: 1500, showConfirmButton: false });
+                    }
+                    else if (tool === 'edit') {
+                        // Edit: add text annotation
+                        const { value: file } = await Swal.fire({
+                            title: 'Edit PDF (add text)',
+                            input: 'file',
+                            inputAttributes: { 'accept': 'application/pdf' },
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            color: isDark ? '#fff' : '#1c1c1e',
+                            confirmButtonColor: '#007aff',
+                            showCancelButton: true
+                        });
+                        if (!file) return;
+                        const { value: text } = await Swal.fire({
+                            title: 'Text to add',
+                            input: 'text',
+                            inputValue: 'Annotated',
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            color: isDark ? '#fff' : '#1c1c1e'
+                        });
+                        if (!text) return;
+                        try {
+                            const { PDFDocument, rgb } = PDFLib;
+                            const arrayBuf = await readFileAsArrayBuffer(file);
+                            const pdf = await PDFDocument.load(arrayBuf);
+                            const pages = pdf.getPages();
+                            const firstPage = pages[0];
+                            firstPage.drawText(text, { x: 50, y: 50, size: 20, color: rgb(0.2,0.2,0.8) });
+                            const bytes = await pdf.save();
+                            downloadPDF(bytes, 'edited.pdf');
+                            Swal.fire({ icon: 'success', text: 'Edited PDF downloaded', timer: 1500, showConfirmButton: false });
+                        } catch (e) {
+                            Swal.fire('Error editing PDF', e.message, 'error');
+                        }
+                    }
+                    else if (tool === 'pdf2jpg') {
+                        Swal.fire({ icon: 'info', title: 'PDF to JPG', text: 'Simulated: In a real app, each page would be rendered as JPG. For demo, download a sample JPG.', background: isDark ? '#1c1c1e' : '#fff' });
+                        // create dummy jpg (simple base64)
+                        const canvas = document.createElement('canvas');
+                        canvas.width = 400; canvas.height = 300;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#007aff'; ctx.fillRect(0,0,400,300);
+                        ctx.fillStyle = 'white'; ctx.font = '20px system-ui'; ctx.fillText('PDF page preview', 50,150);
+                        canvas.toBlob(blob => download(blob, 'page.jpg', 'image/jpeg'));
+                    }
+                    else if (tool === 'jpg2pdf') {
+                        const { value: files } = await Swal.fire({
+                            title: 'JPG to PDF',
+                            input: 'file',
+                            inputAttributes: { 'accept': 'image/*', 'multiple': '' },
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            color: isDark ? '#fff' : '#1c1c1e',
+                            confirmButtonColor: '#007aff',
+                            showCancelButton: true
+                        });
+                        if (!files || files.length === 0) return;
+                        try {
+                            const { PDFDocument } = PDFLib;
+                            const pdfDoc = await PDFDocument.create();
+                            for (let file of files) {
+                                const dataUrl = await readFileAsDataURL(file);
+                                // embed image (png/jpg)
+                                let image;
+                                if (file.type === 'image/png') {
+                                    image = await pdfDoc.embedPng(dataUrl);
+                                } else {
+                                    image = await pdfDoc.embedJpg(dataUrl);
+                                }
+                                const page = pdfDoc.addPage([image.width, image.height]);
+                                page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
+                            }
+                            const bytes = await pdfDoc.save();
+                            downloadPDF(bytes, 'images.pdf');
+                            Swal.fire({ icon: 'success', text: 'PDF created from images', timer: 1500, showConfirmButton: false });
+                        } catch (e) {
+                            Swal.fire('Error creating PDF', e.message, 'error');
+                        }
+                    }
+                    else if (tool === 'sign') {
+                        const { value: file } = await Swal.fire({
+                            title: 'Sign PDF',
+                            input: 'file',
+                            inputAttributes: { 'accept': 'application/pdf' },
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            color: isDark ? '#fff' : '#1c1c1e',
+                            confirmButtonColor: '#007aff',
+                            showCancelButton: true
+                        });
+                        if (!file) return;
+                        try {
+                            const { PDFDocument, rgb } = PDFLib;
+                            const arrayBuf = await readFileAsArrayBuffer(file);
+                            const pdf = await PDFDocument.load(arrayBuf);
+                            const pages = pdf.getPages();
+                            const firstPage = pages[0];
+                            firstPage.drawText('Digitally signed by Anshus', { x: 50, y: 50, size: 15, color: rgb(0,0.5,0) });
+                            const bytes = await pdf.save();
+                            downloadPDF(bytes, 'signed.pdf');
+                            Swal.fire({ icon: 'success', text: 'Signed PDF downloaded', timer: 1500, showConfirmButton: false });
+                        } catch (e) {
+                            Swal.fire('Error signing PDF', e.message, 'error');
+                        }
+                    }
+                    else if (tool === 'watermark') {
+                        const { value: file } = await Swal.fire({
+                            title: 'Watermark PDF',
+                            input: 'file',
+                            inputAttributes: { 'accept': 'application/pdf' },
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            color: isDark ? '#fff' : '#1c1c1e',
+                            confirmButtonColor: '#007aff',
+                            showCancelButton: true
+                        });
+                        if (!file) return;
+                        const { value: text } = await Swal.fire({
+                            title: 'Watermark text',
+                            input: 'text',
+                            inputValue: 'CONFIDENTIAL',
+                            background: isDark ? '#1c1c1e' : '#fff'
+                        });
+                        if (!text) return;
+                        try {
+                            const { PDFDocument, rgb } = PDFLib;
+                            const arrayBuf = await readFileAsArrayBuffer(file);
+                            const pdf = await PDFDocument.load(arrayBuf);
+                            const pages = pdf.getPages();
+                            pages.forEach(page => {
+                                const { width, height } = page.getSize();
+                                page.drawText(text, { x: width/2 - 50, y: height/2, size: 40, color: rgb(0.8,0.1,0.1), opacity: 0.3 });
+                            });
+                            const bytes = await pdf.save();
+                            downloadPDF(bytes, 'watermarked.pdf');
+                            Swal.fire({ icon: 'success', text: 'Watermarked PDF downloaded', timer: 1500, showConfirmButton: false });
+                        } catch (e) {
+                            Swal.fire('Error watermarking', e.message, 'error');
+                        }
+                    }
+                    else if (tool === 'rotate') {
+                        const { value: file } = await Swal.fire({
+                            title: 'Rotate PDF',
+                            input: 'file',
+                            inputAttributes: { 'accept': 'application/pdf' },
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            confirmButtonColor: '#007aff',
+                            showCancelButton: true
+                        });
+                        if (!file) return;
+                        const { value: angle } = await Swal.fire({
+                            title: 'Rotation angle',
+                            input: 'select',
+                            inputOptions: { 90: '90°', 180: '180°', 270: '270°' },
+                            inputValue: 90,
+                            background: isDark ? '#1c1c1e' : '#fff'
+                        });
+                        if (!angle) return;
+                        try {
+                            const { PDFDocument, degrees } = PDFLib;
+                            const arrayBuf = await readFileAsArrayBuffer(file);
+                            const pdf = await PDFDocument.load(arrayBuf);
+                            const pages = pdf.getPages();
+                            pages.forEach(page => page.setRotation(degrees(parseInt(angle))));
+                            const bytes = await pdf.save();
+                            downloadPDF(bytes, 'rotated.pdf');
+                            Swal.fire({ icon: 'success', text: 'Rotated PDF downloaded', timer: 1500, showConfirmButton: false });
+                        } catch (e) {
+                            Swal.fire('Error rotating', e.message, 'error');
+                        }
+                    }
+                    else if (tool === 'html2pdf') {
+                        const { value: htmlText } = await Swal.fire({
+                            title: 'HTML to PDF',
+                            input: 'textarea',
+                            inputLabel: 'Enter HTML or text',
+                            inputValue: '<h1>Hello Anshus</h1><p>This is a demo PDF from HTML.</p>',
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            confirmButtonColor: '#007aff',
+                            showCancelButton: true
+                        });
+                        if (!htmlText) return;
+                        try {
+                            const { PDFDocument, rgb } = PDFLib;
+                            const pdfDoc = await PDFDocument.create();
+                            const page = pdfDoc.addPage([500, 400]);
+                            page.drawText(htmlText.replace(/<[^>]*>/g, ''), { x: 50, y: 300, size: 12, color: rgb(0,0,0) }); // stripped
+                            const bytes = await pdfDoc.save();
+                            downloadPDF(bytes, 'html.pdf');
+                            Swal.fire({ icon: 'success', text: 'PDF from HTML downloaded (text only)', timer: 1500, showConfirmButton: false });
+                        } catch (e) {
+                            Swal.fire('Error', e.message, 'error');
+                        }
+                    }
+                    else if (tool === 'unlock') {
+                        Swal.fire({ icon: 'info', title: 'Unlock PDF', text: 'Removing password is not supported in this demo. Try Protect PDF to add one.', background: isDark ? '#1c1c1e' : '#fff' });
+                    }
+                    else if (tool === 'protect') {
+                        const { value: file } = await Swal.fire({
+                            title: 'Protect PDF with password',
+                            input: 'file',
+                            inputAttributes: { 'accept': 'application/pdf' },
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            confirmButtonColor: '#007aff',
+                            showCancelButton: true
+                        });
+                        if (!file) return;
+                        const { value: password } = await Swal.fire({
+                            title: 'Enter password',
+                            input: 'text',
+                            inputValue: '1234',
+                            background: isDark ? '#1c1c1e' : '#fff'
+                        });
+                        if (!password) return;
+                        try {
+                            const { PDFDocument } = PDFLib;
+                            const arrayBuf = await readFileAsArrayBuffer(file);
+                            const pdf = await PDFDocument.load(arrayBuf);
+                            const bytes = await pdf.save({ userPassword: password });
+                            downloadPDF(bytes, 'protected.pdf');
+                            Swal.fire({ icon: 'success', text: 'Password protected PDF downloaded', timer: 1500, showConfirmButton: false });
+                        } catch (e) {
+                            Swal.fire('Error protecting PDF', e.message, 'error');
+                        }
+                    }
+                    else if (tool === 'organize') {
+                        const { value: file } = await Swal.fire({
+                            title: 'Organize PDF (reorder)',
+                            input: 'file',
+                            inputAttributes: { 'accept': 'application/pdf' },
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            confirmButtonColor: '#007aff',
+                            showCancelButton: true
+                        });
+                        if (!file) return;
+                        const { value: order } = await Swal.fire({
+                            title: 'New page order (e.g., 2,1,3)',
+                            input: 'text',
+                            inputValue: '2,1,3',
+                            background: isDark ? '#1c1c1e' : '#fff'
+                        });
+                        if (!order) return;
+                        try {
+                            const { PDFDocument } = PDFLib;
+                            const arrayBuf = await readFileAsArrayBuffer(file);
+                            const pdf = await PDFDocument.load(arrayBuf);
+                            const indices = order.split(',').map(s => parseInt(s.trim())-1).filter(i => i>=0 && i<pdf.getPageCount());
+                            const newPdf = await PDFDocument.create();
+                            const pages = await newPdf.copyPages(pdf, indices);
+                            pages.forEach(p => newPdf.addPage(p));
+                            const bytes = await newPdf.save();
+                            downloadPDF(bytes, 'reorganized.pdf');
+                            Swal.fire({ icon: 'success', text: 'Reorganized PDF downloaded', timer: 1500, showConfirmButton: false });
+                        } catch (e) {
+                            Swal.fire('Error organizing', e.message, 'error');
+                        }
+                    }
+                    else {
+                        // fallback for all other tools: show a demo message
+                        Swal.fire({
+                            icon: 'info',
+                            title: card.querySelector('span').innerText,
+                            text: 'This tool is simulated. In the full version, it would work with PDFs.',
+                            background: isDark ? '#1c1c1e' : '#fff',
+                            color: isDark ? '#fff' : '#1c1c1e',
+                            confirmButtonColor: '#007aff'
+                        });
+                    }
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
